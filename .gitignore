@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editor / tooling / local
+.claude/
+.vscode/
+.idea/
+ffmpeg.exe
+
+# Instagram b-roll renders (not part of the research project)
+media/
+*.mp4
+
+# Source paper is copyrighted; cite arXiv:1703.04385 instead of redistributing
+paper.pdf
+
+# OS cruft
+.DS_Store
+Thumbs.db
