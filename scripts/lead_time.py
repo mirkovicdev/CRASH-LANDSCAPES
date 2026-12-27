@@ -3,6 +3,8 @@ crash' axis for the dot-com and Lehman episodes (event-study, cf. Gidea-Katz
 Fig 10). The rise is read straight off the x-axis; the shaded band is the paper's
 ~250 trading-day (about one year) pre-crash rising-trend window.
 """
+import argparse
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -16,14 +18,36 @@ plt.rcParams.update({
 LEAD, BEFORE, AFTER = 250, 500, 40
 EPISODES = {"2000-03-10": ("dot-com crash", "#4f86f7"), "2008-09-15": ("Lehman", "#e8584f")}
 
-norms = pd.read_csv("data/landscape_norms.csv", index_col=0, parse_dates=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--event", nargs=2, action="append", metavar=("DATE", "LABEL"),
+                    help="Repeat to compare custom episodes instead of the two defaults")
+parser.add_argument("--norms", default="data/landscape_norms.csv", help="CSV with a dated L1 column")
+args = parser.parse_args()
+norms = pd.read_csv(args.norms, index_col=0, parse_dates=True)
+if not isinstance(norms.index, pd.DatetimeIndex) or not norms.index.is_monotonic_increasing or not norms.index.is_unique:
+    parser.error("Expected unique, ascending observation dates")
+episodes = [(date, label, color) for date, (label, color) in EPISODES.items()]
+if args.event:
+    episodes = [(date, label, f"C{i % 10}") for i, (date, label) in enumerate(args.event)]
 s = norms["L1"].rolling(15, min_periods=1).mean()                 # trailing (causal) smoothing
 
 fig, ax = plt.subplots(figsize=(11, 5.4), dpi=240)
-for dstr, (lbl, col) in EPISODES.items():
-    dc = norms.index.get_indexer([pd.Timestamp(dstr)], method="nearest")[0]
+for dstr, lbl, col in episodes:
+    try:
+        event = pd.Timestamp(dstr)
+    except ValueError:
+        parser.error(f"Invalid event date: {dstr}")
+    if pd.isna(event) or event.tz is not None or event.strftime("%Y-%m-%d") != dstr:
+        parser.error(f"Expected YYYY-MM-DD: {dstr}")
+    dc = norms.index.get_indexer([event], method="nearest")[0]
+    if dc < BEFORE or dc + AFTER > len(s):
+        parser.error(f"{lbl}: need {BEFORE} rows before and {AFTER - 1} after the event")
+    if norms.index[dc] != event:
+        print(f"{lbl}: {dstr} aligned to {norms.index[dc].date()}")
     seg = s.iloc[dc - BEFORE:dc + AFTER].values
     x = np.arange(-BEFORE, AFTER)
+    if not np.isfinite(seg).all() or np.ptp(seg) == 0:
+        parser.error(f"{lbl}: normalized plot requires finite, varying values")
     y = (seg - np.nanmin(seg))
     ax.plot(x, y / np.nanmax(y), color=col, lw=1.2, label=lbl)
 

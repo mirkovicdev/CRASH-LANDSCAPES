@@ -96,3 +96,18 @@ If you use this, please cite the original paper. It is not redistributed here:
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+
+### Compare other events on the lead-time chart
+
+From the repository root, use the longer L1 series to compare two later episodes:
+
+```bash
+python scripts/lead_time.py --norms data/norms_full.csv \
+    --event 2008-09-15 Lehman --event 2020-03-23 COVID
+```
+
+Each `--event YYYY-MM-DD LABEL` adds a line to the custom comparison. Without
+these options the original dot-com and Lehman chart is unchanged. The script
+reports nearest-date adjustments and requires 500 observations before day zero
+and 39 after it. It writes the same `figures/lead_time.png` as the default run.
